@@ -28,6 +28,9 @@
 - (instancetype)initWindowName:(NSString*)windowName bundleId:(NSString*)bundleId dataUUID:(NSString*)dataUUID rootVC:(UIViewController*)rootVC fullScreen:(BOOL)fullScreen jitToken:(NSString*)jitToken {
     self = [super initWithNibName:nil bundle:nil];
     self.view = [[UIStackView alloc] initWithFrame:self.view.frame];
+    if (fullScreen) {
+        self.view.hidden = YES;
+    }
     [MultitaskDockManager.shared.windowHostingView addSubview:self.view];
     [rootVC addChildViewController:self];
     
@@ -130,8 +133,8 @@
 - (BOOL)prefersHomeIndicatorAutoHidden { return NO; }
 - (void)presentImmersiveFrom:(UIViewController *)presenter {
     if (!self.immersiveRequested || self.immersivePresented || !self.appSceneVC.isAppRunning) return;
-    // Switching from another full-screen app: iOS won't present over it, so keep its last frame on screen,
-    // step it aside, then grow this app in over that frame (no flash, no failed switch).
+    // Switching from another full-screen app: keep its last frame on top of the window while
+    // swapping modal controllers, then crossfade cleanly with zero white/black flashes.
     UIViewController *current = presenter.presentedViewController;
     if ([current isKindOfClass:DecoratedAppSceneViewController.class] && current != self) {
         UIWindow *window = current.view.window ?: presenter.view.window;
@@ -140,7 +143,14 @@
         __weak typeof(self) weakSelf = self;
         [(DecoratedAppSceneViewController *)current dismissImmersiveAnimated:NO completion:^{
             [weakSelf presentImmersiveFrom:presenter];
-            [UIView animateWithDuration:0.25 delay:0.12 options:0 animations:^{ cover.alpha = 0; } completion:^(BOOL f) { [cover removeFromSuperview]; }];
+            if (cover && window) {
+                [window bringSubviewToFront:cover];
+                [UIView animateWithDuration:0.15 delay:0.02 options:UIViewAnimationOptionCurveEaseOut animations:^{
+                    cover.alpha = 0;
+                } completion:^(BOOL f) {
+                    [cover removeFromSuperview];
+                }];
+            }
         }];
         return;
     }
@@ -157,16 +167,10 @@
     self.modalPresentationStyle = UIModalPresentationFullScreen;
     MultitaskDockManager.shared.immersiveGuestActive = YES;
     [NSNotificationCenter.defaultCenter postNotificationName:@"LiveBoardPauseController" object:nil];
-    [self updateVerticalConstraints];
-    // iOS-style open: the app grows into place instead of popping on screen.
-    BOOL animate = !UIAccessibilityIsReduceMotionEnabled();
-    if (animate) { self.view.transform = CGAffineTransformMakeScale(0.84, 0.84); self.view.alpha = 0; self.view.layer.cornerRadius = 44; self.view.clipsToBounds = YES; }
+    [UIView performWithoutAnimation:^{
+        [self updateVerticalConstraints];
+    }];
     [presenter presentViewController:self animated:NO completion:^{
-        if (animate) {
-            [UIView animateWithDuration:0.38 delay:0 usingSpringWithDamping:0.88 initialSpringVelocity:0 options:UIViewAnimationOptionAllowUserInteraction animations:^{
-                self.view.transform = CGAffineTransformIdentity; self.view.alpha = 1; self.view.layer.cornerRadius = 0;
-            } completion:^(BOOL f) { self.view.clipsToBounds = NO; }];
-        }
         [self setNeedsStatusBarAppearanceUpdate];
         [self setNeedsUpdateOfHomeIndicatorAutoHidden];
         [self setNeedsUpdateOfSupportedInterfaceOrientations];
@@ -209,8 +213,8 @@
     navigationBar.items = @[navigationItem];
     
     self.view.axis = UILayoutConstraintAxisVertical;
-    self.view.backgroundColor = UIColor.systemBackgroundColor;
-    self.view.layer.cornerRadius = 10;
+    self.view.backgroundColor = self.immersiveRequested ? UIColor.blackColor : UIColor.systemBackgroundColor;
+    self.view.layer.cornerRadius = self.immersiveRequested ? 0 : 10;
     self.view.layer.masksToBounds = YES;
 
     self.navigationBar = navigationBar;
@@ -624,7 +628,7 @@
 
 - (void)updateVerticalConstraints {
     [self.view layoutIfNeeded];
-    [UIView animateWithDuration:0.3 animations:^{
+    void (^applyConstraints)(void) = ^{
         BOOL bottomWindowBar = [NSUserDefaults.lcSharedDefaults boolForKey:@"LCMultitaskBottomWindowBar"];
         BOOL hideWindowBar = self.immersiveRequested || (MultitaskDockManager.shared.isCollapsed && self.isMaximized);
         CGFloat navBarHeight = hideWindowBar ? 0 : 44;
@@ -657,7 +661,12 @@
         [NSLayoutConstraint activateConstraints:self.activatedVerticalConstraints];
 
         [self.view layoutIfNeeded];
-    }];
+    };
+    if (self.immersiveRequested) {
+        [UIView performWithoutAnimation:applyConstraints];
+    } else {
+        [UIView animateWithDuration:0.3 animations:applyConstraints];
+    }
 }
 
 - (UIEdgeInsets)updateMaximizedSafeAreaWithSettings:(UIMutableApplicationSceneSettings *)settings {

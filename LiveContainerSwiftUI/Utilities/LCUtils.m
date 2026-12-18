@@ -239,10 +239,10 @@
 
 // Wait for the JIT progress sheet to dismiss before presenting the guest.
 + (void)strataPresentFullscreenGuestWithPID:(int)pid {
-    [self strataPresentFullscreenGuestWithPID:pid attempts:30];
+    [self strataPresentFullscreenGuestWithPID:pid attempts:120];
 }
 + (void)strataPresentFullscreenGuestWithPID:(int)pid attempts:(int)attempts {
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 25 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
         UIWindow *window = nil;
         for (UIWindowScene *scene in UIApplication.sharedApplication.connectedScenes) {
             if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState != UISceneActivationStateForegroundActive) continue;
