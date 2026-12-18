@@ -44,7 +44,7 @@ uint32_t dyld_get_sdk_version(const struct mach_header* mh);
 + (void)launchMultitaskGuestApp:(NSString *)displayName fullScreen:(BOOL)fullScreen completionHandler:(void (^)(NSNumber *pid, NSError *error))completionHandler API_AVAILABLE(ios(16.0));
 + (void)launchMultitaskGuestApp:(NSString *)displayName fullScreen:(BOOL)fullScreen waitForJIT:(BOOL)waitForJIT completionHandler:(void (^)(NSNumber *pid, NSError *error))completionHandler API_AVAILABLE(ios(16.0));
 + (void)strataShowJITFailure:(NSString *)message forPID:(int)pid API_AVAILABLE(ios(17.4));
-+ (void)strataPresentFullscreenGuestWithPID:(int)pid API_AVAILABLE(ios(17.4));
++ (void)strataPresentFullscreenGuestWithPID:(int)pid API_AVAILABLE(ios(16.0));
 + (void)launchMultitaskGuestApp:(NSString *)displayName completionHandler:(void (^)(NSNumber *pid, NSError *error))completionHandler API_AVAILABLE(ios(16.0));
 
 

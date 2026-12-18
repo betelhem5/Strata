@@ -249,7 +249,8 @@
             for (UIWindow *candidate in scene.windows) if (candidate.isKeyWindow) window = candidate;
         }
         UIViewController *root = window.rootViewController;
-        if (root.presentedViewController || !root.view.window) {
+        BOOL blockedByOtherModal = root.presentedViewController && ![root.presentedViewController isKindOfClass:DecoratedAppSceneViewController.class];
+        if (blockedByOtherModal || !root.view.window) {
             if (attempts > 0) [self strataPresentFullscreenGuestWithPID:pid attempts:attempts-1];
             return;
         }

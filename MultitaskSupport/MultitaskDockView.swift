@@ -614,18 +614,22 @@ class AppInfoProvider {
     
     // Find and bring corresponding multitask view to front
     func bringMultitaskViewToFront(uuid: String, from center: CGPoint? = nil) -> Bool {
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene else {
+        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              let targetWindow = windowScene.windows.first(where: { $0.isKeyWindow }) ?? windowScene.windows.first else {
             return false
         }
 
-        for window in windowScene.windows {
-            if let targetView = findMultitaskView(in: window, withUUID: uuid) {
-                passURLSchemeToView(targetView)
-                if let vc = targetView._viewDelegate() as? DecoratedAppSceneViewController, vc.immersiveRequested, !vc.immersivePresented, let root = window.rootViewController {
-                    hideControls(); vc.presentImmersive(from: root)
-                } else { animateViewAppearance(targetView, from: center, in: window) }
-                return true
+        if let targetView = findMultitaskView(in: targetWindow, withUUID: uuid) {
+            passURLSchemeToView(targetView)
+            if let vc = targetView._viewDelegate() as? DecoratedAppSceneViewController, vc.immersiveRequested {
+                hideControls()
+                if !vc.immersivePresented, let root = targetWindow.rootViewController {
+                    vc.presentImmersive(from: root)
+                }
+            } else {
+                animateViewAppearance(targetView, from: center, in: targetWindow)
             }
+            return true
         }
         
         return false

@@ -271,7 +271,7 @@ class LCAppModel: ObservableObject, Hashable {
         // window to the front instead of relaunching Strata. Explicit in-process requests (HostJIT,
         // Classic Mode, Request Game Mode = multitask false) keep the old path.
         let seamless = (LCUtils.appGroupUserDefault.object(forKey: "StrataSeamlessSwitching") as? Bool ?? true)
-            && !hostJIT && classicMode == 0 && multitask == nil && !preferredMultitask
+            && !hostJIT && classicMode == 0 && multitask == nil
             // The built-in SideStore lives inside Strata and can't run in a LiveProcess.
             && bundleIdOverride == nil && !(appInfo is BuiltInSideStoreAppInfo)
         let multitask = preferredMultitask || fullScreenJIT || seamless
@@ -409,7 +409,22 @@ class LCAppModel: ObservableObject, Hashable {
                 }
             }
         } else if multitask, #available(iOS 16.0, *) {
-            try await LCUtils.launchMultitaskGuestApp(appInfo.displayName())
+            if seamless {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                    LCUtils.launchMultitaskGuestApp(appInfo.displayName(), fullScreen: true, waitForJIT: false) { pidNumber, error in
+                        if let error {
+                            continuation.resume(throwing: error)
+                            return
+                        }
+                        if let pidNumber {
+                            LCUtils.strataPresentFullscreenGuest(withPID: pidNumber.int32Value)
+                        }
+                        continuation.resume()
+                    }
+                }
+            } else {
+                try await LCUtils.launchMultitaskGuestApp(appInfo.displayName())
+            }
         } else {
             if #available(iOS 26.0, *), FileManager.default.fileExists(atPath: "\(appInfo.bundlePath()!)/Frameworks/MetalANGLE.framework/MetalANGLE") {
                 let fileContents = "\(appInfo.bundlePath()!)/Frameworks/MetalANGLE.framework/MetalANGLE".data(using: .utf8)
