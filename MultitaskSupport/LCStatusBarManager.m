@@ -7,11 +7,18 @@
 #import "LCStatusBarManager.h"
 #import "LiveContainerSwiftUI-Swift.h"
 #import "VirtualWindowsHostView.h"
+#import "DecoratedAppSceneViewController.h"
 
 @implementation LCStatusBarManager
 - (void)handleTapAction:(UIAction *)action {
     if(self.nativeWindowViewController) {
         [self.nativeWindowViewController handleStatusBarTapAction:action];
+        return;
+    }
+    UIWindowScene *scene = (UIWindowScene *)UIApplication.sharedApplication.connectedScenes.anyObject;
+    UIViewController *presented = scene.keyWindow.rootViewController.presentedViewController;
+    if ([presented isKindOfClass:DecoratedAppSceneViewController.class]) {
+        [((DecoratedAppSceneViewController *)presented).appSceneVC handleStatusBarTapAction:action];
         return;
     }
     BOOL handledByVirtualWindow = [MultitaskDockManager.shared.windowHostingView handleStatusBarTapAction:action];

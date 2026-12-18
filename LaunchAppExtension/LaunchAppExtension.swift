@@ -211,7 +211,8 @@ struct LaunchAppExtension: AppIntent {
             return .result()
         }
         
-        if newLaunch && !forceJIT && !isHiden && !isLocked && !isJITNeeded {
+        let seamlessEnabled = lcSharedDefaults.object(forKey: "StrataSeamlessSwitching") as? Bool ?? true
+        if newLaunch && !seamlessEnabled && !forceJIT && !isHiden && !isLocked && !isJITNeeded {
             lcSharedDefaults.set(schemeToLaunch, forKey: "LCLaunchExtensionScheme")
             lcSharedDefaults.set(bundleId, forKey: "LCLaunchExtensionBundleID")
             lcSharedDefaults.set(containerName, forKey: "LCLaunchExtensionContainerName")

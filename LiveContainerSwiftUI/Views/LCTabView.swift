@@ -91,9 +91,6 @@ struct LCTabView: View {
                 }
             }
         }
-        .onOpenURL { url in
-            dispatchURL(url: url)
-        }
     }
     
     func dispatchURL(url: URL) {

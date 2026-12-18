@@ -249,8 +249,9 @@
             for (UIWindow *candidate in scene.windows) if (candidate.isKeyWindow) window = candidate;
         }
         UIViewController *root = window.rootViewController;
-        BOOL blockedByOtherModal = root.presentedViewController && ![root.presentedViewController isKindOfClass:DecoratedAppSceneViewController.class];
-        if (blockedByOtherModal || !root.view.window) {
+        BOOL hasImmersiveGuest = [root.presentedViewController isKindOfClass:DecoratedAppSceneViewController.class];
+        BOOL blockedByOtherModal = root.presentedViewController && !hasImmersiveGuest;
+        if (blockedByOtherModal || (!root.view.window && !hasImmersiveGuest)) {
             if (attempts > 0) [self strataPresentFullscreenGuestWithPID:pid attempts:attempts-1];
             return;
         }

@@ -126,15 +126,15 @@
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
     return self.immersivePresented ? self.guestOrientationMask : UIInterfaceOrientationMaskAllButUpsideDown;
 }
-- (BOOL)prefersStatusBarHidden { return self.immersivePresented; }
-- (BOOL)prefersHomeIndicatorAutoHidden { return self.immersivePresented; }
+- (BOOL)prefersStatusBarHidden { return NO; }
+- (BOOL)prefersHomeIndicatorAutoHidden { return NO; }
 - (void)presentImmersiveFrom:(UIViewController *)presenter {
     if (!self.immersiveRequested || self.immersivePresented || !self.appSceneVC.isAppRunning) return;
     // Switching from another full-screen app: iOS won't present over it, so keep its last frame on screen,
     // step it aside, then grow this app in over that frame (no flash, no failed switch).
     UIViewController *current = presenter.presentedViewController;
     if ([current isKindOfClass:DecoratedAppSceneViewController.class] && current != self) {
-        UIWindow *window = presenter.view.window;
+        UIWindow *window = current.view.window ?: presenter.view.window;
         UIView *cover = [current.view snapshotViewAfterScreenUpdates:NO];
         if (cover && window) { cover.frame = window.bounds; [window addSubview:cover]; }
         __weak typeof(self) weakSelf = self;

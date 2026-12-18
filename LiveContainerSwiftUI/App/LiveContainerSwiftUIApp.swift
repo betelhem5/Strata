@@ -139,5 +139,28 @@ private struct StrataLibraryLoadingView: View {
                     .accessibilityElement().accessibilityLabel("Opening your library")
             } else { LCTabView() }
         }
+        .onOpenURL { url in
+            dispatchIncomingURL(url)
+        }
+    }
+
+    private func dispatchIncomingURL(_ url: URL) {
+        if url.isFileURL || url.scheme?.lowercased() == "sidestore" {
+            model.selectedTab = .apps
+            model.deepLink = url
+            return
+        }
+        guard let host = url.host?.lowercased() else { return }
+        switch host {
+        case "livecontainer-launch", "install", "open-web-page", "open-url":
+            model.selectedTab = .apps
+        case "certificate":
+            model.selectedTab = .settings
+        case "source":
+            model.selectedTab = .sources
+        default:
+            return
+        }
+        model.deepLink = url
     }
 }

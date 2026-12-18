@@ -378,6 +378,17 @@ struct LiveBoardHomeScreen: View {
         if let launchWithJIT { Button("Launch with JIT", systemImage: "bolt.fill") { launchWithJIT(app) }.disabled(app.appInfo is BuiltInSideStoreAppInfo || app.appInfo is StrataPhoneAppInfo) }
         }
         }
+        if !(app.appInfo is StrataPhoneAppInfo) && !(app.appInfo is BuiltInSideStoreAppInfo) {
+            Button("Copy Launch URL", systemImage: "link") {
+                if let bundle = app.appInfo.relativeBundlePath {
+                    if let folder = app.uiSelectedContainer?.folderName {
+                        UIPasteboard.general.string = "livecontainer://livecontainer-launch?bundle-name=\(bundle)&container-folder-name=\(folder)"
+                    } else {
+                        UIPasteboard.general.string = "livecontainer://livecontainer-launch?bundle-name=\(bundle)"
+                    }
+                }
+            }
+        }
         Button("Edit Home Screen", systemImage: "square.grid.3x3") { editing = true }
         Menu("Customize", systemImage: "paintbrush") {
             Button("Frame Generation", systemImage: "square.3.layers.3d") { frameGenApp = app; frameGenSetup = true }.disabled(app.appInfo is BuiltInSideStoreAppInfo || app.appInfo is StrataPhoneAppInfo)
